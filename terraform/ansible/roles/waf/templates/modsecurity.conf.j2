@@ -1,0 +1,34 @@
+# Gestito da Ansible - ruolo waf (ModSecurity v3 con connettore Nginx)
+
+# off e DetectionOnly non bloccano; solo "On" blocca.
+SecRuleEngine {{ 'On' if waf_mode == 'On' else 'DetectionOnly' }}
+
+SecRequestBodyAccess On
+SecRequestBodyLimit 13107200
+SecRequestBodyNoFilesLimit 131072
+SecRequestBodyLimitAction Reject
+SecResponseBodyAccess Off
+
+SecPcreMatchLimit 1000
+SecPcreMatchLimitRecursion 1000
+
+SecTmpDir /tmp/
+SecDataDir /tmp/
+
+# Audit log in JSON: letto dall'agent Wazuh
+SecAuditEngine RelevantOnly
+SecAuditLogRelevantStatus "^(?:5|4(?!04))"
+SecAuditLogParts ABIJDEFHZ
+SecAuditLogType Serial
+SecAuditLogFormat JSON
+SecAuditLog {{ modsec_audit_log }}
+
+SecArgumentSeparator &
+SecCookieFormat 0
+SecStatusEngine Off
+
+# Body processor per XML e JSON
+SecRule REQUEST_HEADERS:Content-Type "^(?:application(?:/soap\+|/)|text/)xml" \
+    "id:200000,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML"
+SecRule REQUEST_HEADERS:Content-Type "^application/json" \
+    "id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON"

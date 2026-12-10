@@ -1,0 +1,6 @@
+---
+# Wazuh e' pesante: swap di sicurezza sulla VM SIEM
+swap_size_mb: 2048
+
+# Metti true solo se usi un'istanza sotto i requisiti minimi (es. t3.medium)
+wazuh_install_ignore_checks: false

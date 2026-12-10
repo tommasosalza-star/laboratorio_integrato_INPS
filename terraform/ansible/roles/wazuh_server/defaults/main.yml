@@ -1,0 +1,5 @@
+---
+wazuh_version: "4.14"
+wazuh_install_ignore_checks: false
+# Dove salvare sul controller il tar con le password generate da Wazuh (cartella in .gitignore)
+wazuh_secrets_dir: "{{ playbook_dir }}/.secrets/"

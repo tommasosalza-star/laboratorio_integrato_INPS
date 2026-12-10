@@ -13,14 +13,6 @@ resource "aws_instance" "juiceshop" {
     http_endpoint = "enabled"
   }
 
-  user_data = <<-EOF
-    #!/bin/bash
-    set -eux
-    apt-get update
-    apt-get install -y ca-certificates curl docker.io
-    systemctl enable --now docker
-    docker run -d --restart unless-stopped --name juiceshop -p 3000:3000 bkimminich/juice-shop:latest
-  EOF
 
   tags = {
     Name = "${var.project_name}-juiceshop"
@@ -45,27 +37,6 @@ resource "aws_instance" "waf" {
 
   depends_on = [aws_instance.juiceshop]
 
-  user_data = <<-EOF
-    #!/bin/bash
-    set -eux
-    apt-get update
-    apt-get install -y nginx libnginx-mod-http-modsecurity
-    cat >/etc/nginx/sites-available/default <<'NGINX'
-    server {
-      listen 80 default_server;
-      location / {
-        proxy_pass http://${aws_instance.juiceshop.private_ip}:3000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-      }
-    }
-    NGINX
-    nginx -t
-    systemctl enable nginx
-    systemctl restart nginx
-  EOF
 
   tags = {
     Name = "${var.project_name}-waf"
@@ -93,15 +64,6 @@ resource "aws_instance" "siem" {
     volume_type = "gp3"
     encrypted   = true
   }
-
-  user_data = <<-EOF
-    #!/bin/bash
-    set -eux
-    apt-get update
-    apt-get install -y curl
-    curl -sO https://packages.wazuh.com/4.14/wazuh-install.sh
-    bash wazuh-install.sh -a
-  EOF
 
   tags = {
     Name = "${var.project_name}-siem"

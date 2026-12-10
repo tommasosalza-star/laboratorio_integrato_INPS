@@ -1,0 +1,36 @@
+---
+- name: Installa Docker e il modulo Python per Ansible
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - python3-docker
+    state: present
+    lock_timeout: 300
+
+- name: Abilita e avvia Docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Avvia il container OWASP Juice Shop
+  community.docker.docker_container:
+    name: juiceshop
+    image: "{{ juice_shop_image }}:{{ juice_shop_tag }}"
+    state: started
+    restart_policy: unless-stopped
+    published_ports:
+      - "{{ juice_shop_port }}:3000"
+    log_driver: json-file
+    log_options:
+      max-size: 10m
+      max-file: "3"
+
+- name: Verifica che Juice Shop risponda in locale
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ juice_shop_port }}/"
+    status_code: 200
+  register: juice_health
+  retries: 12
+  delay: 10
+  until: juice_health.status == 200

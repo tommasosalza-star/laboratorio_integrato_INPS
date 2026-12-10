@@ -1,0 +1,54 @@
+---
+- name: Scarica la chiave GPG del repository Wazuh
+  ansible.builtin.get_url:
+    url: https://packages.wazuh.com/key/GPG-KEY-WAZUH
+    dest: /usr/share/keyrings/wazuh.asc
+    mode: "0644"
+
+- name: Aggiungi il repository apt di Wazuh
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/wazuh.asc] https://packages.wazuh.com/4.x/apt/ stable main"
+    filename: wazuh
+    state: present
+
+- name: Installa l'agent Wazuh (stessa versione del manager)
+  ansible.builtin.apt:
+    name: "wazuh-agent={{ wazuh_version }}*"
+    state: present
+    update_cache: true
+    lock_timeout: 300
+  environment:
+    WAZUH_MANAGER: "{{ wazuh_manager_ip }}"
+
+- name: Blocca la versione dell'agent
+  ansible.builtin.dpkg_selections:
+    name: wazuh-agent
+    selection: hold
+
+- name: Imposta l'indirizzo del manager
+  ansible.builtin.replace:
+    path: /var/ossec/etc/ossec.conf
+    regexp: '<address>[^<]*</address>'
+    replace: "<address>{{ wazuh_manager_ip }}</address>"
+  notify: restart wazuh-agent
+
+- name: Aggiungi i log da monitorare
+  ansible.builtin.blockinfile:
+    path: /var/ossec/etc/ossec.conf
+    insertbefore: "</ossec_config>"
+    marker: "<!-- {mark} ANSIBLE MANAGED LOCALFILES -->"
+    block: |
+      {% for lf in wazuh_agent_localfiles %}
+      <localfile>
+        <log_format>{{ lf.format }}</log_format>
+        <location>{{ lf.path }}</location>
+      </localfile>
+      {% endfor %}
+  when: wazuh_agent_localfiles | length > 0
+  notify: restart wazuh-agent
+
+- name: Abilita e avvia l'agent
+  ansible.builtin.service:
+    name: wazuh-agent
+    state: started
+    enabled: true

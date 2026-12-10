@@ -1,0 +1,5 @@
+# Inventario generato da Terraform (contiene IP) e segreti
+inventory/hosts.yml
+.secrets/
+*.pem
+*.retry

@@ -1,0 +1,99 @@
+---
+- name: Controlla il valore di waf_mode
+  ansible.builtin.assert:
+    that: waf_mode in ['off', 'DetectionOnly', 'On']
+    fail_msg: "waf_mode deve essere off, DetectionOnly oppure On (valore attuale: {{ waf_mode }})"
+
+- name: Installa Nginx, il modulo ModSecurity e git
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - libnginx-mod-http-modsecurity
+      - git
+    state: present
+    lock_timeout: 300
+
+- name: Crea la directory di configurazione ModSecurity
+  ansible.builtin.file:
+    path: "{{ modsec_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Scarica l'OWASP Core Rule Set
+  ansible.builtin.git:
+    repo: https://github.com/coreruleset/coreruleset.git
+    dest: "{{ crs_dir }}"
+    version: "{{ crs_version }}"
+  notify: reload nginx
+
+- name: Crea crs-setup.conf dall'esempio (non sovrascrive)
+  ansible.builtin.copy:
+    src: "{{ crs_dir }}/crs-setup.conf.example"
+    dest: "{{ modsec_dir }}/crs-setup.conf"
+    remote_src: true
+    force: false
+    mode: "0644"
+  notify: reload nginx
+
+- name: Configurazione base di ModSecurity
+  ansible.builtin.template:
+    src: modsecurity.conf.j2
+    dest: "{{ modsec_dir }}/modsecurity.conf"
+    mode: "0644"
+  notify: reload nginx
+
+- name: Tuning del CRS (paranoia level e soglie)
+  ansible.builtin.template:
+    src: crs-tuning.conf.j2
+    dest: "{{ modsec_dir }}/crs-tuning.conf"
+    mode: "0644"
+  notify: reload nginx
+
+- name: File principale che include ModSecurity e CRS
+  ansible.builtin.template:
+    src: main.conf.j2
+    dest: "{{ modsec_dir }}/main.conf"
+    mode: "0644"
+  notify: reload nginx
+
+- name: Crea il file di audit log scrivibile da Nginx
+  ansible.builtin.file:
+    path: "{{ modsec_audit_log }}"
+    state: touch
+    owner: www-data
+    group: adm
+    mode: "0640"
+    modification_time: preserve
+    access_time: preserve
+
+- name: Virtual host reverse proxy verso Juice Shop
+  ansible.builtin.template:
+    src: juiceshop.conf.j2
+    dest: /etc/nginx/sites-available/juiceshop.conf
+    mode: "0644"
+  notify: reload nginx
+
+- name: Abilita il virtual host
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/juiceshop.conf
+    dest: /etc/nginx/sites-enabled/juiceshop.conf
+    state: link
+  notify: reload nginx
+
+- name: Disabilita il sito di default
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: reload nginx
+
+- name: Valida la configurazione Nginx
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Abilita e avvia Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

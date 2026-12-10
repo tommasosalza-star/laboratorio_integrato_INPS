@@ -1,0 +1,13 @@
+---
+project_name: security-lab
+
+# Versione Wazuh: deve essere la stessa per manager e agent
+wazuh_version: "4.14"
+
+# IP privati risolti dall'inventario generato da Terraform
+wazuh_manager_ip: "{{ hostvars[groups['siem'][0]].ansible_host }}"
+juice_shop_backend_ip: "{{ hostvars[groups['juiceshop'][0]].ansible_host }}"
+juice_shop_port: 3000
+
+# Swap (0 = disabilitato). Sovrascritto in group_vars/siem.yml
+swap_size_mb: 0

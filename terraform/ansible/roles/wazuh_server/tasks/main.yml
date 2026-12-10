@@ -1,0 +1,42 @@
+---
+- name: Scarica lo script di installazione di Wazuh
+  ansible.builtin.get_url:
+    url: "https://packages.wazuh.com/{{ wazuh_version }}/wazuh-install.sh"
+    dest: /root/wazuh-install.sh
+    mode: "0700"
+
+# Installazione all-in-one (manager + indexer + dashboard): richiede 10-20 minuti.
+- name: Installa Wazuh all-in-one
+  ansible.builtin.command:
+    cmd: "bash /root/wazuh-install.sh -a{{ ' -i' if wazuh_install_ignore_checks else '' }}"
+    chdir: /root
+    creates: /usr/share/wazuh-dashboard
+  async: 2400
+  poll: 30
+  register: wazuh_install
+
+- name: Servizi Wazuh abilitati e avviati
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - wazuh-indexer
+    - wazuh-manager
+    - wazuh-dashboard
+
+- name: Copia le regole di detection custom (WAF e Juice Shop)
+  ansible.builtin.template:
+    src: waf_juice_rules.xml.j2
+    dest: /var/ossec/etc/rules/waf_juice_rules.xml
+    owner: wazuh
+    group: wazuh
+    mode: "0660"
+  notify: restart wazuh-manager
+
+- name: Recupera sul controller le credenziali generate da Wazuh
+  ansible.builtin.fetch:
+    src: /root/wazuh-install-files.tar
+    dest: "{{ wazuh_secrets_dir }}"
+    flat: true
+  when: wazuh_install is changed

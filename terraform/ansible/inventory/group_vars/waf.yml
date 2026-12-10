@@ -1,0 +1,13 @@
+---
+# Modalita' del WAF: off | DetectionOnly | On
+#   off           -> ModSecurity spento (baseline per la Fase 2 Offensive)
+#   DetectionOnly -> rileva e logga ma non blocca
+#   On            -> blocca (403)
+# Cambio al volo: ansible-playbook site.yml --tags waf -e waf_mode=On
+waf_mode: DetectionOnly
+
+# Log che l'agent Wazuh deve leggere sul WAF
+wazuh_agent_localfiles:
+  - { format: syslog, path: /var/log/nginx/juiceshop_access.log }
+  - { format: syslog, path: /var/log/nginx/juiceshop_error.log }
+  - { format: json,   path: /var/log/modsec_audit.log }

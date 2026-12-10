@@ -1,0 +1,55 @@
+---
+- name: Aggiorna la cache apt (attende eventuali lock di cloud-init/unattended-upgrades)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 300
+
+- name: Installa i pacchetti di base
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+      - python3
+      - tar
+    state: present
+    lock_timeout: 300
+
+- name: Imposta l'hostname
+  ansible.builtin.hostname:
+    name: "{{ project_name }}-{{ inventory_hostname }}"
+
+- name: Crea il file di swap
+  ansible.builtin.command: "fallocate -l {{ swap_size_mb }}M /swapfile"
+  args:
+    creates: /swapfile
+  register: swap_created
+  when: swap_size_mb | int > 0
+
+- name: Permessi sul file di swap
+  ansible.builtin.file:
+    path: /swapfile
+    owner: root
+    group: root
+    mode: "0600"
+  when: swap_size_mb | int > 0
+
+- name: Formatta lo swap
+  ansible.builtin.command: mkswap /swapfile
+  when:
+    - swap_size_mb | int > 0
+    - swap_created is changed
+
+- name: Attiva lo swap
+  ansible.builtin.command: swapon /swapfile
+  when:
+    - swap_size_mb | int > 0
+    - swap_created is changed
+
+- name: Rendi lo swap persistente
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: "/swapfile none swap sw 0 0"
+    regexp: '^/swapfile\s'
+  when: swap_size_mb | int > 0

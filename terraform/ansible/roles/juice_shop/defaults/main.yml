@@ -1,0 +1,4 @@
+---
+juice_shop_image: bkimminich/juice-shop
+# Fissa una versione precisa (controlla i tag su Docker Hub) per avere un lab riproducibile.
+juice_shop_tag: latest

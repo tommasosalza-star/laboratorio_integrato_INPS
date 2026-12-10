@@ -1,0 +1,15 @@
+---
+# off | DetectionOnly | On  (vedi group_vars/waf.yml)
+waf_mode: DetectionOnly
+
+# OWASP Core Rule Set (tag git). Verifica l'ultima release stabile su github.com/coreruleset/coreruleset
+crs_version: v4.0.0
+crs_dir: /opt/coreruleset
+
+# Paranoia level 1-4 e soglie anomaly score
+crs_paranoia_level: 1
+crs_inbound_threshold: 5
+crs_outbound_threshold: 4
+
+modsec_dir: /etc/nginx/modsec
+modsec_audit_log: /var/log/modsec_audit.log

@@ -1,0 +1,4 @@
+---
+wazuh_version: "4.14"
+# Lista di {format, path} da monitorare (definita per gruppo in group_vars)
+wazuh_agent_localfiles: []

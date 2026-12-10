@@ -1,0 +1,26 @@
+---
+# Esempio. Il file reale si genera con:  python3 scripts/gen_inventory.py
+all:
+  vars:
+    ansible_user: ubuntu
+    ansible_ssh_private_key_file: /home/utente/.ssh/labsuser.pem
+  children:
+    waf:
+      hosts:
+        waf:
+          ansible_host: 3.x.x.x            # IP pubblico (bastion)
+    private:
+      vars:
+        ansible_ssh_common_args: >-
+          -o ProxyCommand="ssh -i /home/utente/.ssh/labsuser.pem
+          -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+          -W %h:%p -q ubuntu@3.x.x.x"
+      children:
+        juiceshop:
+          hosts:
+            juiceshop:
+              ansible_host: 10.20.2.x      # IP privato
+        siem:
+          hosts:
+            siem:
+              ansible_host: 10.20.2.y      # IP privato

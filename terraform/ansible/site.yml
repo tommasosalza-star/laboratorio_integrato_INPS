@@ -1,0 +1,38 @@
+---
+# Playbook principale. Lancio: ansible-playbook site.yml
+# Ordine: base -> SIEM (deve esistere prima degli agent) -> app -> WAF -> agent.
+
+- name: Configurazione base di tutte le VM
+  hosts: all
+  become: true
+  roles:
+    - role: common
+      tags: [common]
+
+- name: SIEM - Wazuh (manager, indexer, dashboard)
+  hosts: siem
+  become: true
+  roles:
+    - role: wazuh_server
+      tags: [wazuh, siem]
+
+- name: Target - OWASP Juice Shop
+  hosts: juiceshop
+  become: true
+  roles:
+    - role: juice_shop
+      tags: [juiceshop]
+
+- name: Difesa - Nginx + ModSecurity + OWASP CRS
+  hosts: waf
+  become: true
+  roles:
+    - role: waf
+      tags: [waf]
+
+- name: Agent Wazuh su WAF e Juice Shop
+  hosts: waf:juiceshop
+  become: true
+  roles:
+    - role: wazuh_agent
+      tags: [wazuh, agent]

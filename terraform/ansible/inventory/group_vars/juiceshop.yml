@@ -1,0 +1,4 @@
+---
+# Log dei container Docker (Juice Shop) letti dall'agent Wazuh
+wazuh_agent_localfiles:
+  - { format: json, path: "/var/lib/docker/containers/*/*-json.log" }
