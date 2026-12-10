@@ -1,0 +1,22 @@
+
+       _               _
+   ___| |__   ___  ___| | _______   __
+  / __| '_ \ / _ \/ __| |/ / _ \ \ / /
+ | (__| | | |  __/ (__|   < (_) \ V /
+  \___|_| |_|\___|\___|_|\_\___/ \_/
+
+By Prisma Cloud | version: 3.4.14 
+
+ansible scan results:
+
+Passed checks: 2, Failed checks: 0, Skipped checks: 0
+
+Check: CKV_ANSIBLE_5: "Ensure that packages with untrusted or missing signatures are not used"
+	PASSED for resource: tasks.ansible.builtin.apt.Installa Nginx, ModSecurity e rsync
+	File: /roles/waf/tasks/main.yml:1-8
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/ansible-policies/ansible-compute-policies/ansible-5
+Check: CKV_ANSIBLE_6: "Ensure that the force parameter is not used, as it disables signature validation and allows packages to be downgraded which can leave the system in a broken or inconsistent state"
+	PASSED for resource: tasks.ansible.builtin.apt.Installa Nginx, ModSecurity e rsync
+	File: /roles/waf/tasks/main.yml:1-8
+	Guide: https://docs.prismacloud.io/en/enterprise-edition/policy-reference/ansible-policies/ansible-compute-policies/ansible-6
+

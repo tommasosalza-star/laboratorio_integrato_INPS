@@ -1,0 +1,41 @@
+- name: Installa Nginx, ModSecurity e rsync
+  ansible.builtin.apt:
+    name: [nginx, libnginx-mod-http-modsecurity, rsync]
+    state: present
+    update_cache: true
+
+- name: Copia nginx.conf
+  ansible.builtin.copy:
+    src: nginx.conf
+    dest: /etc/nginx/nginx.conf
+    mode: "0644"
+  notify: restart nginx
+
+- name: Copia ModSecurity, CRS 3.3.9 e regole Blue Team (rsync)
+  ansible.posix.synchronize:
+    src: modsec/
+    dest: /etc/nginx/modsec/
+    owner: false
+    group: false
+    rsync_opts: ["--chmod=D755,F644"]
+  notify: restart nginx
+
+- name: Configura il sito reverse proxy verso Juice Shop
+  ansible.builtin.template:
+    src: default.j2
+    dest: /etc/nginx/sites-available/default
+    mode: "0644"
+  notify: restart nginx
+
+- name: Abilita il sito
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/default
+    dest: /etc/nginx/sites-enabled/default
+    state: link
+  notify: restart nginx
+
+- name: Avvia nginx all'avvio della VM
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

@@ -1,0 +1,10 @@
+- name: Verifica configurazione nginx
+  ansible.builtin.command: nginx -t
+  changed_when: false
+  listen: restart nginx
+
+- name: Riavvia nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted
+  listen: restart nginx

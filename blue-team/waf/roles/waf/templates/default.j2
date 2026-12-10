@@ -1,0 +1,33 @@
+# Limite tentativi di login: 10 al minuto per IP
+limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
+
+server {
+  listen 80 default_server;
+
+  # --- WAF: ModSecurity acceso con le nostre regole ---
+  modsecurity on;
+  modsecurity_rules_file /etc/nginx/modsec/main.conf;
+
+  # Non mostrare la versione di Nginx agli attaccanti
+  server_tokens off;
+
+  # --- Login di Juice Shop: con limite di tentativi ---
+  location = /rest/user/login {
+    limit_req zone=login burst=5 nodelay;
+    limit_req_status 429;
+    proxy_pass {{ juice_shop_backend }};
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+
+  # --- Tutto il resto del sito ---
+  location / {
+    proxy_pass {{ juice_shop_backend }};
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}

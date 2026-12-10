@@ -1,0 +1,3 @@
+- hosts: waf
+  become: true
+  roles: [waf]
